@@ -47,6 +47,9 @@ def collect(gist_token, gist_id):
                 logger.warning(f"BringYour response fields: {sorted(response)}; proxy fields: {sorted(result) if isinstance(result, dict) else []}")
                 if isinstance(response.get("error"), dict):
                     logger.warning(f"BringYour error fields: {sorted(response['error'])}")
+                    for field in ("client_limit_exceeded", "upgrade_required"):
+                        if isinstance(response["error"].get(field), bool):
+                            logger.warning(f"BringYour {field}: {response['error'][field]}")
                 logger.warning("BringYour did not issue proxy credentials")
                 return []
             node = {"name": f'BringYour-{location["country_code"].upper()}', "type": "socks5", "server": result["proxy_host"], "port": result["socks_proxy_port"], "username": result["auth_token"], "password": "x", "udp": False}
