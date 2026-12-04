@@ -28,7 +28,7 @@ def collect(gist_token, gist_id):
         nodes = []
         for node in previous:
             credentials = f'{node["username"]}:{node["password"]}'
-            probe = subprocess.run(["curl", "--silent", "--fail", "--proxy", f'socks5h://{node["server"]}:{node["port"]}', "--proxy-user", credentials, "--connect-timeout", "10", "--max-time", "25", "https://www.gstatic.com/generate_204"], capture_output=True)
+            probe = subprocess.run(["curl", "--silent", "--fail", "--retry", "2", "--retry-all-errors", "--retry-delay", "5", "--proxy", f'socks5h://{node["server"]}:{node["port"]}', "--proxy-user", credentials, "--connect-timeout", "10", "--max-time", "25", "https://www.gstatic.com/generate_204"], capture_output=True, timeout=100)
             if probe.returncode == 0:
                 nodes.append(node)
         if not nodes:
@@ -36,9 +36,9 @@ def collect(gist_token, gist_id):
             location = locations[datetime.date.today().toordinal() % len(locations)]
             result = request("POST", "https://api.bringyour.com/network/auth-client", token, {"description": "aggregator", "device_spec": "ur.io proxy https", "proxy_config": {"enable_wg": True, "initial_device_state": {"location": {"connect_location_id": {"location_id": location["country_location_id"]}}}}, "time_zone": "Asia/Shanghai", "locale": "en-US", "locales": ["en-US", "en"]})["proxy_config_result"]
             node = {"name": f'BringYour-{location["country_code"].upper()}', "type": "socks5", "server": result["proxy_host"], "port": result["socks_proxy_port"], "username": result["auth_token"], "password": "x", "udp": False}
-            probe = subprocess.run(["curl", "--silent", "--fail", "--proxy", f'socks5h://{node["server"]}:{node["port"]}', "--proxy-user", f'{node["username"]}:x', "--connect-timeout", "10", "--max-time", "25", "https://www.gstatic.com/generate_204"], capture_output=True)
+            probe = subprocess.run(["curl", "--silent", "--fail", "--retry", "2", "--retry-all-errors", "--retry-delay", "5", "--proxy", f'socks5h://{node["server"]}:{node["port"]}', "--proxy-user", f'{node["username"]}:x', "--connect-timeout", "10", "--max-time", "25", "https://www.gstatic.com/generate_204"], capture_output=True, timeout=100)
             if probe.returncode != 0:
-                logger.warning("BringYour node failed connectivity check; previous Gist data is preserved")
+                logger.warning(f"BringYour node failed connectivity check (curl exit {probe.returncode}); previous Gist data is preserved")
                 return []
             nodes.append(node)
         if gist_id and gist_token:
