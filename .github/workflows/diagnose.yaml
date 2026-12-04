@@ -1,0 +1,21 @@
+name: Diagnose BringYour
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Inspect provider response
+        env:
+          BRINGYOUR_JWT: ${{ secrets.BRINGYOUR_JWT }}
+          GIST_PAT: ${{ secrets.GIST_PAT }}
+          GIST_LINK: ${{ secrets.GIST_LINK }}
+        run: |
+          PYTHONPATH=subscribe python -c 'import bringyour, os; nodes = bringyour.collect(os.environ["GIST_PAT"], os.environ["GIST_LINK"].split("/")[1]); print("Available nodes:", len(nodes))'
