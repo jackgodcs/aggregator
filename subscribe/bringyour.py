@@ -32,10 +32,23 @@ def collect(gist_token, gist_id):
             if probe.returncode == 0:
                 nodes.append(node)
         if not nodes:
+            if previous:
+                logger.warning("BringYour cached node is currently unreachable; no additional device will be created")
+                return []
             locations = request("GET", "https://api.bringyour.com/network/provider-locations", token)["locations"]
+            locations = [location for location in locations if location.get("country_location_id") and location.get("country_code")]
+            if not locations:
+                logger.warning("BringYour returned no country locations")
+                return []
             location = locations[datetime.date.today().toordinal() % len(locations)]
-            result = request("POST", "https://api.bringyour.com/network/auth-client", token, {"description": "aggregator", "device_spec": "ur.io proxy https", "proxy_config": {"enable_wg": True, "initial_device_state": {"location": {"connect_location_id": {"location_id": location["country_location_id"]}}}}, "time_zone": "Asia/Shanghai", "locale": "en-US", "locales": ["en-US", "en"]})["proxy_config_result"]
+            response = request("POST", "https://api.bringyour.com/network/auth-client", token, {"description": "aggregator", "device_spec": "ur.io proxy https", "proxy_config": {"enable_wg": True, "initial_device_state": {"location": {"connect_location_id": {"location_id": location["country_location_id"]}}}}, "time_zone": "Asia/Shanghai", "locale": "en-US", "locales": ["en-US", "en"]})
+            result = response.get("proxy_config_result")
+            if not result or not all(result.get(field) for field in ("proxy_host", "socks_proxy_port", "auth_token")):
+                logger.warning("BringYour did not issue proxy credentials; account may require authorization or have reached its device quota")
+                return []
             node = {"name": f'BringYour-{location["country_code"].upper()}', "type": "socks5", "server": result["proxy_host"], "port": result["socks_proxy_port"], "username": result["auth_token"], "password": "x", "udp": False}
+            if gist_id and gist_token:
+                request("PATCH", f"https://api.github.com/gists/{gist_id}", gist_token, {"files": {"bringyour.json": {"content": json.dumps({"proxies": [node]}, ensure_ascii=False, indent=2)}}})
             probe = subprocess.run(["curl", "--silent", "--fail", "--retry", "2", "--retry-all-errors", "--retry-delay", "5", "--proxy", f'socks5h://{node["server"]}:{node["port"]}', "--proxy-user", f'{node["username"]}:x', "--connect-timeout", "10", "--max-time", "25", "https://www.gstatic.com/generate_204"], capture_output=True, timeout=100)
             if probe.returncode != 0:
                 logger.warning(f"BringYour node failed connectivity check (curl exit {probe.returncode}); previous Gist data is preserved")
