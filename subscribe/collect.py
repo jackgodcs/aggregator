@@ -4,6 +4,7 @@
 # @Time    : 2022-07-15
 
 import argparse
+import bringyour
 import itertools
 import os
 import random
@@ -208,6 +209,7 @@ def aggregate(args: argparse.Namespace) -> None:
     subscribes_file = "subscribes.txt"
     access_token = utils.trim(args.key)
     username, gist_id = parse_gist_link(args.gist)
+    external_nodes = bringyour.collect(access_token, gist_id)
 
     tasks = assign(
         bin_name=subconverter_bin,
@@ -226,9 +228,9 @@ def aggregate(args: argparse.Namespace) -> None:
         customize_link=args.custom_sites,
     )
 
-    if not tasks:
+    if not tasks and not external_nodes:
         logger.error("cannot found any valid config, exit")
-        sys.exit(0)
+        sys.exit(1)
 
     # 已有订阅已经做过过期检查，无需再测
     old_subscriptions = set()
@@ -241,11 +243,11 @@ def aggregate(args: argparse.Namespace) -> None:
         os.remove(generate_conf)
 
     results = pipeline.execute_tasks(tasks)
-    proxies = list(itertools.chain.from_iterable([x[1] for x in results if x]))
+    proxies = list(itertools.chain.from_iterable([x[1] for x in results if x])) + external_nodes
 
     if len(proxies) == 0:
         logger.error("exit because cannot fetch any proxy node")
-        sys.exit(0)
+        sys.exit(1)
 
     nodes, workspace = [], os.path.join(PATH, "clash")
 
@@ -292,7 +294,7 @@ def aggregate(args: argparse.Namespace) -> None:
         nodes = [proxies[i] for i in range(len(proxies)) if masks[i]]
         if len(nodes) <= 0:
             logger.error(f"cannot fetch any proxy")
-            sys.exit(0)
+            sys.exit(1)
 
     subscriptions = set()
     for p in proxies:
@@ -403,6 +405,7 @@ def aggregate(args: argparse.Namespace) -> None:
                 logger.info(f"upload proxies and subscriptions to gist successed")
             else:
                 logger.error(f"upload proxies and subscriptions to gist failed")
+                sys.exit(1)
 
     # 清理工作空间
     workflow.cleanup(workspace, [])

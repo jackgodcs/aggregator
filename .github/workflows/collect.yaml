@@ -1,8 +1,7 @@
 name: Collect
 on:
-  # executed once a week on Sundays at 00:00
   schedule:
-    - cron: "0 0 * * 1"
+    - cron: "0 18 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -18,6 +17,7 @@ env:
 
   # github username and gist id, separated by '/'
   GIST_LINK: ${{ secrets.GIST_LINK }}
+  BRINGYOUR_JWT: ${{ secrets.BRINGYOUR_JWT }}
 
   # the url to the list of airports that you maintain yourself
   # each line include domain, coupon and invitation code, the domain must be included, and the latter two items are optional
@@ -29,6 +29,7 @@ env:
 jobs:
   process:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -65,7 +66,7 @@ jobs:
           fi
 
       - name: Collect
-        run: python -u subscribe/collect.py --all --overwrite --skip
+        run: python -u subscribe/collect.py --all --overwrite --skip-captcha --pages 5 --num 16
 
       - name: Timestamp
         run: date
