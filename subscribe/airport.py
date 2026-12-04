@@ -589,6 +589,7 @@ class AirPort:
                     ignore=ignore_exclude,
                     special=special_protocols,
                     do_verify=False,
+                    use_subconverter=False,
                 )
             )
 
