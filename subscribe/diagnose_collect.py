@@ -5,6 +5,7 @@ import urllib.request
 import executable
 import utils
 import workflow
+import yaml
 from airport import AirPort
 
 
@@ -21,6 +22,13 @@ def fetch_text(self, url, retry):
                     print("JSON top-level fields:", sorted(document) if isinstance(document, dict) else type(document).__name__)
                 except ValueError:
                     pass
+            if "proxies:" in text:
+                try:
+                    document = yaml.safe_load(text)
+                    if isinstance(document, dict):
+                        print("YAML node count:", len(document.get("proxies", [])), "top-level fields:", sorted(document))
+                except yaml.YAMLError:
+                    print("YAML parsing failed")
             return text
     except urllib.error.HTTPError as error:
         print("Subscription HTTP error:", error.code, "domain:", self.ref)
