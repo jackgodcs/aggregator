@@ -44,7 +44,10 @@ def collect(gist_token, gist_id):
             response = request("POST", "https://api.bringyour.com/network/auth-client", token, {"description": "aggregator", "device_spec": "ur.io proxy https", "proxy_config": {"enable_wg": True, "initial_device_state": {"location": {"connect_location_id": {"location_id": location["country_location_id"]}}}}, "time_zone": "Asia/Shanghai", "locale": "en-US", "locales": ["en-US", "en"]})
             result = response.get("proxy_config_result")
             if not result or not all(result.get(field) for field in ("proxy_host", "socks_proxy_port", "auth_token")):
-                logger.warning("BringYour did not issue proxy credentials; account may require authorization or have reached its device quota")
+                logger.warning(f"BringYour response fields: {sorted(response)}; proxy fields: {sorted(result) if isinstance(result, dict) else []}")
+                if isinstance(response.get("error"), dict):
+                    logger.warning(f"BringYour error fields: {sorted(response['error'])}")
+                logger.warning("BringYour did not issue proxy credentials")
                 return []
             node = {"name": f'BringYour-{location["country_code"].upper()}', "type": "socks5", "server": result["proxy_host"], "port": result["socks_proxy_port"], "username": result["auth_token"], "password": "x", "udp": False}
             if gist_id and gist_token:
