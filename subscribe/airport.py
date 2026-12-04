@@ -543,7 +543,7 @@ class AirPort:
             with open(file, "r", encoding="utf8") as reader:
                 return reader.read()
 
-        client = f"{utils.USER_AGENT}; Clash.Meta; Mihomo; Shadowrocket;"
+        client = "Clash.Meta"
         headers = {"User-Agent": client}
         trace = os.environ.get("TRACE_ENABLE", "false").lower() in ["true", "1"]
         return utils.http_get(
