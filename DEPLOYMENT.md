@@ -5,7 +5,7 @@
 - `GIST_LINK`：`用户名/Gist ID`；输出到 Secret Gist。知道链接的人仍然可以访问。
 - `GIST_PAT`：仅授予 Gists 读写权限的个人访问令牌，必须保存在 Actions Secrets，不得提交到仓库。
 - `BRINGYOUR_JWT`：单个 BringYour 账户的访问令牌，仅保存在 Actions Secrets。
-- BringYour 优先复用 Gist 中仍然可连接的节点，失效后才在同一个账户请求一个新节点。遇到配额或鉴权错误，不自动重新注册或更换出口规避限制。
+- BringYour 复用同一个账户和 Gist 缓存的设备凭据；暂时无法连接时保留缓存，不自动增建设备。遇到配额或鉴权错误，不自动重新注册或更换出口规避限制。
 - BringYour 输出缓存为 `bringyour.json`，同时合并进上游格式转换流程。各客户端对 SOCKS5 的支持不同；以输出的 Clash 配置为准。
 - 不承诺节点永久有效、住宅 IP 属性或特定风险评分；不上传本机 Clash 配置、历史节点和个人文件。
 - GitHub 的长期不活跃仓库可能暂停定时工作流，令牌到期也需人工更新。定期检查 Actions 的实际运行记录。
