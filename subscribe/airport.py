@@ -783,7 +783,7 @@ class AirPort:
             use_subconverter
             or (is_b64encode := utils.isb64encode(text))
             or (is_json := (text.startswith("{") and text.endswith("}")))
-            or not (is_yaml := (re.search(r"^proxies:([\s\r\n]+)?$", text, flags=re.MULTILINE) is not None))
+            or not (is_yaml := (re.search(r"^[ \t]*proxies[ \t]*:", text, flags=re.MULTILINE) is not None))
         ):
             artifact = utils.trim(text=artifact)
             if not artifact:
