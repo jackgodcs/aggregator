@@ -99,7 +99,7 @@ class PushTo(object):
                     except Exception:
                         message = "cannot read error messgae from response"
                     logger.error(
-                        f"[PushError] request failed, code: {code}, url: {url}, message: {message}, data: {data}"
+                        f"[PushError] request failed, code: {code}, domain: {self.name}"
                     )
             except Exception:
                 logger.error(f"[PushError] failed to process exception: {traceback.format_exc()}")
