@@ -23,7 +23,7 @@ import yaml
 from airport import AirPort
 from config.models import NodeInput, SiteConfig, StorageItem
 from crawl.helpers import check_status, naming_task
-from discovery import AirportRecord, collect_airport, parse_records, save_records
+from discovery import AirportRecord, DomainValidator, collect_airport, parse_records, save_records
 from logger import logger
 from urlvalidator import isurl
 from workflow import TaskConfig
@@ -149,6 +149,17 @@ def assign(
                     current.coupon = incoming.coupon
                     current.api_prefix = incoming.api_prefix
             overwrite = True
+
+    candidate_file = os.path.join(DATA_BASE, "additional-domains.txt")
+    if os.path.isfile(candidate_file):
+        with open(candidate_file, "r", encoding="utf8") as handle:
+            candidates = list(parse_records(handle.read(), delimiter).values())
+        checks = utils.multi_thread_run(func=DomainValidator().validate, tasks=[[item.domain, allow_gmail_alias, skip_captcha] for item in candidates], num_threads=num_threads, show_progress=display)
+        for candidate, checked in zip(candidates, checks):
+            if checked and checked[0]:
+                candidate.api_prefix = checked[1] or candidate.api_prefix
+                records.setdefault(candidate.domain, candidate)
+        logger.info(f"additional airport candidates: {len(candidates)}, registration checks passed: {sum(bool(item and item[0]) for item in checks)}")
 
     # 加载自定义机场列表
     customize_link = utils.trim(kwargs.get("customize_link", ""))
