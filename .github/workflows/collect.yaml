@@ -1,7 +1,7 @@
 name: Collect
 on:
   schedule:
-    - cron: "18 18 * * *"
+    - cron: "18 18 */3 * *"
   workflow_dispatch:
 
 concurrency:
@@ -27,22 +27,7 @@ env:
   ENABLE_SPECIAL_PROTOCOLS: ${{ vars.ENABLE_SPECIAL_PROTOCOLS }}
 
 jobs:
-  schedule:
-    runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.interval.outputs.run }}
-    steps:
-      - id: interval
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          days=$(( ($(date -d "$(date +%F)" +%s) - $(date -d '2026-12-06' +%s)) / 86400 ))
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ $((days % 3)) -eq 0 ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
   process:
-    needs: schedule
-    if: needs.schedule.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
